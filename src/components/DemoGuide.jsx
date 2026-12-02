@@ -81,23 +81,40 @@ function Spot({ cue, idx }) {
       const el = cue.find();
       if (!el) { setR(null); return; }
       const b = el.getBoundingClientRect();
-      if ((b.top < 70 || b.bottom > window.innerHeight - 20) && last.current !== cue.label) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if ((b.top < 70 || b.bottom > window.innerHeight - 150) && last.current !== cue.label) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
       last.current = cue.label;
-      setR((p) => (p && Math.abs(p.top - b.top) < 1 && Math.abs(p.left - b.left) < 1 && Math.abs(p.width - b.width) < 1 && Math.abs(p.height - b.height) < 1 ? p : { top: b.top, left: b.left, width: b.width, height: b.height }));
+      /* pick the side of the button where the hint covers the fewest other controls */
+      const TW = 118, TH = 32, W = window.innerWidth, H = window.innerHeight, cy = b.top + b.height / 2;
+      const cands = [
+        ['side-l', b.left - 20 - TW, cy - TH / 2], ['side-r', b.left + b.width + 20, cy - TH / 2],
+        ['above', b.left + b.width / 2 - TW / 2, b.top - 16 - TH], ['below', b.left + b.width / 2 - TW / 2, b.top + b.height + 16],
+      ];
+      const others = [...document.querySelectorAll('button, a, input, [role="switch"]')].filter((e) => e !== el && !el.contains(e) && e.offsetParent !== null && !e.closest('.dg-panel')).map((e) => e.getBoundingClientRect());
+      let best = null;
+      cands.forEach(([side, x, y]) => {
+        const cx = Math.max(10, Math.min(W - TW - 10, x)), inside = x >= 8 && x + TW <= W - 8 && y >= 8 && y + TH <= H - 8;
+        const hits = others.filter((o) => o.left < cx + TW && o.right > cx && o.top < y + TH && o.bottom > y).length;
+        const score = hits * 10 + (inside ? 0 : 100);
+        if (!best || score < best.score) best = { side, score };
+      });
+      const side = best.side;
+      setR((p) => (p && p.side === side && Math.abs(p.top - b.top) < 1 && Math.abs(p.left - b.left) < 1 && Math.abs(p.width - b.width) < 1 && Math.abs(p.height - b.height) < 1 ? p : { top: b.top, left: b.left, width: b.width, height: b.height, side }));
     };
     tick(); const id = setInterval(tick, 220);
     return () => clearInterval(id);
   }, [cue]);
   if (!r) return null;
-  const below = r.top < 150, tipW = 270;
-  const left = Math.max(12, Math.min(window.innerWidth - tipW - 12, r.left + r.width / 2 - tipW / 2));
+  const W = window.innerWidth;
+  const side = r.side;
+  const cy = r.top + r.height / 2;
+  const pos = side === 'side-l' ? { right: W - r.left + 20, top: cy, transform: 'translateY(-50%)' }
+    : side === 'side-r' ? { left: r.left + r.width + 20, top: cy, transform: 'translateY(-50%)' }
+    : { left: Math.max(12, Math.min(W - 118 - 12, r.left + r.width / 2 - 59)), ...(side === 'below' ? { top: r.top + r.height + 16 } : { top: r.top - 16, transform: 'translateY(-100%)' }) };
   return (
     <>
-      <div className={`dg-ring${cue.soft ? ' soft' : ''}`} style={{ top: r.top - 6, left: r.left - 6, width: r.width + 12, height: r.height + 12 }} />
-      <motion.div className={`dg-tip${below ? ' below' : ''}`} key={cue.label} initial={{ opacity: 0, y: below ? -6 : 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE }}
-        style={{ left, width: tipW, ...(below ? { top: r.top + r.height + 14 } : { top: r.top - 14, transform: 'translateY(-100%)' }) }}>
-        <small>{cue.soft ? 'OPTIONAL' : `DEMO · STEP ${cue.n || Math.min(idx, 13)} OF 13`}</small>
-        <b>{cue.label}</b>
+      <div className={`dg-ring${cue.soft ? ' soft' : ''}`} style={{ top: r.top - 5, left: r.left - 5, width: r.width + 10, height: r.height + 10 }} />
+      <motion.div className={`dg-tip ${side}`} key={cue.label} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, ease: EASE }} style={{ width: 'max-content', ...pos }}>
+        <b>{side === 'side-r' ? '← ' : ''}{cue.soft ? 'Optional' : 'Click here'}{side === 'side-l' ? ' →' : side === 'above' ? ' ↓' : side === 'below' ? ' ↑' : ''}</b>
       </motion.div>
     </>
   );
@@ -106,7 +123,7 @@ function Spot({ cue, idx }) {
 /* the pill that lives in the top flow bar, so it never covers the screen */
 export function DemoPill() {
   const { S, D, A, demo, setDemo } = useApp();
-  const idx = progress(S, D), done = idx > 13, pct = Math.min(1, (idx - 1) / 13);
+  const idx = progress(S, D), done = idx > 13, pct = Math.min(1, (idx - 1) / 13), cue = cueFor(S, D);
   const C = 2 * Math.PI * 9;
   useEffect(() => {
     if (!demo.open) return undefined;
@@ -118,7 +135,7 @@ export function DemoPill() {
     <div className="dgp-wrap">
       <button className={`dgp${demo.open ? ' open' : ''}`} onClick={() => setDemo({ ...demo, open: !demo.open })} aria-expanded={demo.open} aria-label="Demo guide">
         <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="9" fill="none" stroke="rgba(120,113,108,.25)" strokeWidth="3" /><motion.circle cx="13" cy="13" r="9" fill="none" stroke={done ? '#16A34A' : '#F59E0B'} strokeWidth="3" strokeLinecap="round" strokeDasharray={C} animate={{ strokeDashoffset: C * (1 - (done ? 1 : pct)) }} transition={{ duration: 0.6 }} transform="rotate(-90 13 13)" /></svg>
-        <span><b>Demo guide</b><small>{done ? 'Complete' : `Step ${idx} of 13`}</small></span>
+        <span><b>{done ? 'Demo complete' : `Demo guide · Step ${cue && cue.n ? cue.n : idx} of 13`}</b><small title={cue ? cue.label : ''}>{done ? 'Start again from the checklist' : cue ? (cue.soft ? 'Optional: ' : 'Next: ') + cue.label : 'Please wait a moment…'}</small></span>
       </button>
       <AnimatePresence>
         {demo.open && (
