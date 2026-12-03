@@ -11,6 +11,7 @@ import Review from './views/Review.jsx';
 import Release from './views/Release.jsx';
 import { MsAlert, MsDecision } from './views/MarkSmart.jsx';
 import MsApp from './views/MsApp.jsx';
+import XApp from './views/Excess.jsx';
 import DemoGuide, { DemoPill } from './components/DemoGuide.jsx';
 
 const ic = (d) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
@@ -132,7 +133,7 @@ function Celebrate() {
 }
 
 export default function App() {
-  const { S, A, toast } = useApp();
+  const { S, A, toast, xf, setXf } = useApp();
   const [open, setOpen] = useState(false);
   const [lpW, setLpW] = useState(470);
   const [drag, setDrag] = useState(false);
@@ -140,10 +141,11 @@ export default function App() {
   const ms = S.step === 6 || S.step === 7, v = Y(S.step);
   return (
     <>
-      <Sidebar isOpen={open} setIsOpen={setOpen} handleClose={() => setOpen((p) => !p)} routes={routes} actionRoutes={[]} parentActive="home" childActive="" handleParentRouteChange={() => A.go(1)} handleChildRouteChange={() => {}} />
-      <Header title={ms ? 'MarkSmart' : 'InventorySMART'} userName="Chris" showNotificationIcon notificationIndicator={S.step <= 2} showHelpIcon showMessageIcon showChatBotIcon avatarType="withoutPicture" avatarProps={{ label: 'Chris' }}
-        dropMenuOptions={[{ label: 'Profile', onClick: () => {} }, { label: 'Logout', onClick: () => {} }]} handleLogoClick={() => A.go(1)} handleNotificationClick={() => A.go(2)} handleChatBotClick={() => A.go(1)} />
+      <Sidebar isOpen={open} setIsOpen={setOpen} handleClose={() => setOpen((p) => !p)} routes={routes} actionRoutes={[]} parentActive="home" childActive="" handleParentRouteChange={() => { setXf(null); A.go(1); }} handleChildRouteChange={() => {}} />
+      <Header title={ms || (xf && xf.app === 'ms') ? 'MarkSmart' : 'InventorySMART'} userName="Chris" showNotificationIcon notificationIndicator={S.step <= 2} showHelpIcon showMessageIcon showChatBotIcon avatarType="withoutPicture" avatarProps={{ label: 'Chris' }}
+        dropMenuOptions={[{ label: 'Profile', onClick: () => {} }, { label: 'Logout', onClick: () => {} }]} handleLogoClick={() => { setXf(null); A.go(1); }} handleNotificationClick={() => A.go(2)} handleChatBotClick={() => A.go(1)} />
       <div className="stage">
+        {xf ? <XApp /> : <>
         <FlowBar />
         <div className={`frame${ms ? ' ms-theme' : ''}`}>
           {!ms && S.step > 1 && (
@@ -161,6 +163,7 @@ export default function App() {
             </AnimatePresence>
           </main>
         </div>
+        </>}
       </div>
       <AnimatePresence>
         {toast && <motion.div key={toast.id} className={`toast ${toast.tone}`} initial={{ opacity: 0, y: 24, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12 }} transition={{ duration: 0.3, ease: EASE }}><Icon d={P.check} size={16} sw={3} />{toast.msg}</motion.div>}
@@ -168,7 +171,7 @@ export default function App() {
       <Manifest />
       <Celebrate />
       <AppSwitch />
-      <DemoGuide />
+      {!xf && <DemoGuide />}
     </>
   );
 }

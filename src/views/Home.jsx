@@ -3,6 +3,7 @@ import { useApp } from '../store.jsx';
 import { anyReleased, committedNet, unreleasedGroups, COL1, COL2, COL3, PLANS, J, fmt, k, s2sCount, s2sNet, sum, s2sRows } from '../data.js';
 import { Btn, EASE, Icon, Num, P, Pill } from '../components/ui.jsx';
 import { Composer } from '../components/Chat.jsx';
+import { XAlertCard } from './Excess.jsx';
 
 const up = (d = 0) => ({ initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, ease: EASE, delay: d } });
 
@@ -85,8 +86,8 @@ export default function Home() {
       <motion.p className="sub" {...up(0.25)}>I am Iris, how can I help you today?</motion.p>
       <motion.div style={{ width: 'min(740px,100%)', marginTop: 22 }} {...up(0.35)}><Composer big /></motion.div>
       <motion.div className="sect" {...up(0.45)}>
-        <div className="sechead"><span className="l">A DAY IN YOUR ALLOCATION · IRIS HAS PREPARED</span><span className="num" style={{ fontSize: 12.5 }}>1 active</span><span className="rule" /><span className="hide">Hide</span></div>
-        <div className="cards" style={{ gridTemplateColumns: 'minmax(250px,520px)' }}><L1Card /></div>
+        <div className="sechead"><span className="l">A DAY IN YOUR ALLOCATION · IRIS HAS PREPARED</span><span className="num" style={{ fontSize: 12.5 }}>2 active</span><span className="rule" /><span className="hide">Hide</span></div>
+        <div className="cards" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,520px))', alignItems: 'start' }}><L1Card /><XAlertCard /></div>
       </motion.div>
     </div>
   );

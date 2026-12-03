@@ -73,16 +73,15 @@ function cueFor(S, D) {
   return null;
 }
 
-function Spot({ cue, idx }) {
+export function Spot({ cue, idx }) {
   const [r, setR] = useState(null);
-  const last = useRef('');
+  const last = useRef(0);
   useEffect(() => {
     const tick = () => {
       const el = cue.find();
       if (!el) { setR(null); return; }
       const b = el.getBoundingClientRect();
-      if ((b.top < 70 || b.bottom > window.innerHeight - 150) && last.current !== cue.label) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      last.current = cue.label;
+      if ((b.top < 70 || b.bottom > window.innerHeight - 150) && Date.now() - (last.current || 0) > 1600) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); last.current = Date.now(); }
       /* pick the side of the button where the hint covers the fewest other controls */
       const TW = 118, TH = 32, W = window.innerWidth, H = window.innerHeight, cy = b.top + b.height / 2;
       const cands = [
@@ -156,5 +155,6 @@ export function DemoPill() {
 export default function DemoGuide() {
   const { S, D, demo } = useApp();
   const idx = progress(S, D), cue = demo.on ? cueFor(S, D) : null;
-  return cue ? <Spot cue={cue} idx={idx} /> : null;
+  const alt = demo.on && S.step === 1 && (S.hi || 1) < 4 ? { label: 'Or start the second flow', find: () => document.querySelector('.xalert .l1foot button'), soft: true } : null;
+  return (<>{cue ? <Spot cue={cue} idx={idx} /> : null}{alt ? <Spot cue={alt} idx={idx} /> : null}</>);
 }

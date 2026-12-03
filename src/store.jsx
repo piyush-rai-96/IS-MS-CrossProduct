@@ -96,6 +96,7 @@ export function AppProvider({ children }) {
   const [celebrate, setCelebrate] = useState(null);
   const [appSwitch, setAppSwitch] = useState(null);
   const [demo, setDemo] = useState({ on: true, open: false });
+  const [xf, setXf] = useState(null);
   const ref = useRef(S); ref.current = S;
   const D = useMemo(() => derive(S), [S]);
 
@@ -183,7 +184,7 @@ export function AppProvider({ children }) {
         setCelebrate({ id: uid++, n: 0, publish: true }); setTimeout(() => setCelebrate(null), 1700);
       },
       msAsk: (q) => upd((n) => { if (n.msView === 'home') { n.msView = 'chat'; n.msLoaded = true; } n.msx.push({ id: uid++, q: q.replace(/</g, '&lt;'), a: MSA[q] || 'In this prototype I answer the suggested prompts. Pick one from the list.' }); }),
-      replay: () => { setS(fresh()); setCelebrate(null); },
+      replay: () => { setS(fresh()); setCelebrate(null); setXf(null); },
       approve: () => act.release(),
       approvePassing: () => { upd((n) => { NOEXT.forEach((id) => { n.cart.noExt[id] = id !== 'alpine'; }); WITHEXT.forEach((id) => { n.cart.withExt[id] = id !== 'atlas'; }); }); act.release(); },
       reject: () => upd((n) => { NOEXT.forEach((id) => { n.cart.noExt[id] = false; }); WITHEXT.forEach((id) => { n.cart.withExt[id] = false; }); }),
@@ -320,6 +321,6 @@ export function AppProvider({ children }) {
     return () => clearTimeout(id);
   }, [S.step, S.snd, upd]);
 
-  const value = useMemo(() => ({ S, D, A, toast, celebrate, appSwitch, demo, setDemo, nameOf, byId, fmt }), [S, D, A, toast, celebrate, appSwitch, demo]);
+  const value = useMemo(() => ({ S, D, A, toast, celebrate, appSwitch, demo, setDemo, xf, setXf, setAppSwitch, nameOf, byId, fmt }), [S, D, A, toast, celebrate, appSwitch, demo, xf]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
